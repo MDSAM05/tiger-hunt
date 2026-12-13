@@ -118,6 +118,7 @@ body{display:flex;align-items:center;justify-content:center;font-family:system-u
 #hint{display:none}
 </style>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐅</text></svg>">
+  <script src="./analytics.js"></script>
 </head>
 <body>
 <div id="stage">
@@ -411,6 +412,7 @@ function start(){
   playing = true; lastTs = 0; t = 0; soundFired.clear(); lastBeat = -1;
   if (actx && actx.state === 'suspended') actx.resume();
   beep(520, 0.1, 'triangle', 0.05);
+  if (window.track) window.track('reel_play');
 }
 $('start').addEventListener('pointerdown', e => { e.preventDefault(); start(); });
 

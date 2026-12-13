@@ -197,6 +197,7 @@ body{
 }
 </style>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐅</text></svg>">
+  <script src="./analytics.js"></script>
 </head>
 <body>
 <div id="app">
@@ -634,6 +635,7 @@ function loadLevel(idx){
   document.getElementById('objCode').textContent = level.obj;
   hideModal();
   updateHud(true);
+  if (window.track) window.track('level_start', { level: level.id, sector: level.code });
 }
 
 /* ============================== terrain rendering ============================== */
@@ -923,6 +925,7 @@ function endMission(win, text){
   if (game.over) return;
   game.over = true;
   game.running = false;
+  if (window.track) window.track('level_end', { level: game.level.id, win: !!win, time_left: Math.round(game.timeLeft) });
 
   if (win){
     game.routeName = game.exits.find(e => dist(game.tiger.x,game.tiger.y,e.x,e.y) < EXIT_R + 30)?.label || 'EXIT';

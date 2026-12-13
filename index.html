@@ -198,6 +198,7 @@ body{
 }
 </style>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐅</text></svg>">
+  <script src="./analytics.js"></script>
 </head>
 <body>
 <div id="stage">
@@ -439,6 +440,7 @@ function tap(c){
     setScore(state.score + gain);
     bumpCombo();
     state.caught++;
+    if (window.track) window.track('catch', { combo: state.combo, golden: gold });
 
     const p = cellCenter(c);
     popText(p.x, p.y, '+' + gain, gold);
@@ -508,6 +510,7 @@ function startGame(){
   el.hud.classList.remove('hidden');
   el.banner.classList.remove('show');
   sfx('start');
+  if (window.track) window.track('play_start');
 
   clearTimeout(state.spawnT);
   state.spawnT = setTimeout(spawn, 380);
@@ -526,6 +529,7 @@ function endGame(){
   });
 
   saveBest(state.score);
+  if (window.track) window.track('run_end', { score: state.score, caught: state.caught, max_combo: state.maxCombo });
   const b = best();
   el.finalScore.textContent = state.score;
   el.finalCaught.textContent = state.caught;
