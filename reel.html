@@ -11,8 +11,8 @@ html,body{height:100%;margin:0;background:#000;overflow:hidden}
 body{display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;user-select:none}
 #stage{
   position:relative;overflow:hidden;background:#08160e;
-  height:min(100dvh,177.78vw);width:min(56.25dvh,100vw);
-  aspect-ratio:9/16;
+  width:450px;height:800px;
+  transform:scale(var(--s,1));transform-origin:center center;
 }
 #stage::before{
   content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
@@ -115,7 +115,7 @@ body{display:flex;align-items:center;justify-content:center;font-family:system-u
 #guides i{position:absolute;background:#00ff6644}
 #guides i.v{top:0;bottom:0;width:1px}
 #guides i.h{left:0;right:0;height:1px}
-#hint{position:fixed;bottom:8px;left:0;right:0;text-align:center;font:600 10px ui-monospace,monospace;color:#ffffff33;letter-spacing:1px}
+#hint{display:none}
 </style>
 </head>
 <body>
@@ -423,7 +423,18 @@ addEventListener('keydown', e => {
 addEventListener('contextmenu', e => e.preventDefault());
 
 /* boot */
+function fit(){
+  const s = Math.min(window.innerWidth / 450, window.innerHeight / 800);
+  document.documentElement.style.setProperty('--s', String(s));
+}
+addEventListener('resize', fit);
+fit();
+
 if (qs.has('t')){ $('start').classList.add('hide'); playing = false; }
+if (qs.has('auto')){
+  $('start').classList.add('hide');
+  playing = true; lastTs = 0; t = 0; lastBeat = -1;
+}
 render(t);
 requestAnimationFrame(frame);
 </script>
