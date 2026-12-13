@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TIGER HUNT · 30s REEL</title>
+<style>
+:root{ --orange:#ff8a1f; --lime:#a7ee75; --red:#ff3b30; }
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:#000;overflow:hidden}
+body{display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff;user-select:none}
+#stage{
+  position:relative;overflow:hidden;background:#08160e;
+  height:min(100dvh,177.78vw);width:min(56.25dvh,100vw);
+  aspect-ratio:9/16;
+}
+#stage::before{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(120% 80% at 50% 0%,#1d4d30 0%,#0d2618 45%,#06110a 100%);
+}
+#stage::after{
+  content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:radial-gradient(90% 60% at 50% 100%,transparent 45%,#000c 100%);
+}
+
+/* ---------- chrome ---------- */
+#rec{position:absolute;top:14px;left:14px;z-index:9;display:flex;align-items:center;gap:6px;
+  font:600 10px ui-monospace,Consolas,monospace;letter-spacing:1px;color:#fff9;opacity:.8}
+#rec i{width:7px;height:7px;border-radius:50%;background:var(--red);animation:blink 1s steps(2,end) infinite}
+@keyframes blink{50%{opacity:.15}}
+#progress{position:absolute;left:0;right:0;top:0;height:3px;z-index:10;background:#ffffff14}
+#progress i{display:block;height:100%;width:0;background:var(--orange)}
+
+/* ---------- hud ---------- */
+#hud{position:absolute;top:26px;left:0;right:0;z-index:6;padding:0 18px;
+  display:flex;align-items:flex-start;justify-content:space-between;opacity:0;transition:opacity .2s}
+#hud.on{opacity:1}
+#score{font:900 40px/1 system-ui;letter-spacing:-1px;font-variant-numeric:tabular-nums;text-shadow:0 3px 0 #0007}
+#score small{display:block;font:800 9px/1 ui-monospace,Consolas,monospace;letter-spacing:3px;color:#8fb79c;margin-top:4px}
+#combo{font:900 15px/1 system-ui;padding:7px 12px;border-radius:99px;background:#173a25;border:1px solid #2c4a36;color:var(--lime)}
+#combo.hot{background:#3a1d0c;border-color:#7a4318;color:#ffc27a}
+#timer{position:absolute;left:18px;right:18px;top:104px;z-index:6;height:6px;border-radius:99px;background:#0a1c12;overflow:hidden;opacity:0}
+#timer.on{opacity:1}
+#timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--lime),#5fd08a)}
+#timer i.warn{background:linear-gradient(90deg,#ffb020,var(--red))}
+
+/* ---------- board ---------- */
+#board{
+  position:absolute;left:50%;top:55%;transform:translate(-50%,-50%);
+  width:86%;aspect-ratio:1/1;z-index:4;
+  display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:7px;
+}
+.cell{position:relative;border-radius:20px;overflow:hidden;
+  background:radial-gradient(120% 100% at 50% 100%,#143523 0%,#0d2417 70%);
+  border:1px solid #1f3b2a;display:flex;align-items:center;justify-content:center}
+.cell.up{background:radial-gradient(120% 100% at 50% 60%,#1f5a34 0%,#12301f 70%);border-color:#3d7a4e}
+.cell.gold{box-shadow:inset 0 0 0 2px #ffd24a88}
+.bush{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);font-size:34px;opacity:.9}
+.tiger{font-size:46px;line-height:1;transform:scale(.2) translateY(20px);opacity:0;
+  transition:transform .12s cubic-bezier(.18,1.7,.42,1),opacity .08s;
+  filter:drop-shadow(0 6px 8px #0008)}
+.cell.up .tiger{transform:scale(1) translateY(-2px);opacity:1}
+.cell.gold .tiger{filter:drop-shadow(0 0 16px #ffd24a) saturate(1.4)}
+
+/* ---------- captions ---------- */
+#cap{position:absolute;inset:0;z-index:8;pointer-events:none}
+.c{position:absolute;left:0;right:0;text-align:center;padding:0 22px;
+  font-weight:900;letter-spacing:-.5px;line-height:1;opacity:0;will-change:opacity,transform}
+.c.hook{top:14%;font-size:clamp(30px,9.2vw,54px);text-transform:uppercase}
+.c.hook em{font-style:normal;color:var(--orange)}
+.c.small{top:16%;font-size:clamp(15px,4.4vw,22px);color:#cfe6d6;letter-spacing:1px}
+.c.mid{top:50%;transform:translateY(-50%);font-size:clamp(26px,8vw,46px)}
+.c.count{top:44%;font-size:clamp(60px,20vw,120px);color:var(--orange);text-shadow:0 0 30px #ff8a1f66}
+.c.big{top:20%;font-size:clamp(34px,11vw,64px);text-transform:uppercase}
+.c.big em{font-style:normal;color:var(--lime)}
+.c.gold{top:20%;font-size:clamp(30px,10vw,56px);color:#ffd24a;text-shadow:0 0 24px #ffd24a55}
+.c.loop{top:20%;font-size:clamp(30px,10vw,58px);text-transform:uppercase;color:#fff}
+.c.sub{top:auto;bottom:8%;font:800 11px/1 ui-monospace,Consolas,monospace;letter-spacing:3px;color:#7fae90}
+
+/* ---------- fx ---------- */
+#flash{position:absolute;inset:0;z-index:7;background:#ffd24a;opacity:0;pointer-events:none}
+#miss{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-8deg);
+  z-index:9;font:900 clamp(40px,13vw,72px)/1 system-ui;color:#fff;background:var(--red);
+  padding:10px 22px;border-radius:10px;opacity:0;letter-spacing:2px}
+#banner{position:absolute;left:0;right:0;bottom:15%;z-index:9;display:flex;justify-content:center;opacity:0}
+#banner .b{display:flex;align-items:center;gap:8px;padding:9px 16px;border-radius:99px;
+  background:#0e1a13ee;border:1px solid #3d7a4e;font:900 13px/1 system-ui;letter-spacing:1px;color:var(--lime)}
+#banner .car{font-size:18px}
+#shake{position:absolute;inset:0;z-index:0}
+
+/* ---------- end card ---------- */
+#end{position:absolute;inset:0;z-index:11;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:6px;background:#06110aee;opacity:0;pointer-events:none}
+#end .k{font:800 9px/1 ui-monospace,Consolas,monospace;letter-spacing:4px;color:#7fae90}
+#end .s{font:900 clamp(56px,18vw,96px)/1 system-ui;letter-spacing:-2px}
+#end .r{font:800 12px/1 ui-monospace,Consolas,monospace;letter-spacing:3px;color:var(--orange)}
+#end .c{font:900 18px/1 system-ui;margin-top:14px;padding:12px 26px;border-radius:99px;
+  background:linear-gradient(180deg,#ffb04a,var(--orange));color:#1a0e04}
+#end .cta{font:900 18px/1 system-ui;margin-top:14px;padding:12px 26px;border-radius:99px;
+  background:linear-gradient(180deg,#ffb04a,var(--orange));color:#1a0e04}
+
+/* ---------- start overlay ---------- */
+#start{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:10px;background:#04100ae8;cursor:pointer}
+#start .t{font:900 clamp(34px,11vw,58px)/1 system-ui;letter-spacing:-1px;text-align:center}
+#start .t em{font-style:normal;color:var(--orange)}
+#start .s{font:600 12px/1.5 system-ui;color:#9dbdaa;text-align:center;max-width:260px}
+#start .b{margin-top:8px;padding:16px 34px;border-radius:99px;font:900 17px system-ui;
+  background:linear-gradient(180deg,#ffb04a,var(--orange));color:#1a0e04;box-shadow:0 8px 0 #a8520e}
+#start.hide{display:none}
+
+/* ---------- helpers ---------- */
+#guides{position:absolute;inset:0;z-index:30;display:none;pointer-events:none}
+#guides.on{display:block}
+#guides i{position:absolute;background:#00ff6644}
+#guides i.v{top:0;bottom:0;width:1px}
+#guides i.h{left:0;right:0;height:1px}
+#hint{position:fixed;bottom:8px;left:0;right:0;text-align:center;font:600 10px ui-monospace,monospace;color:#ffffff33;letter-spacing:1px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="shake"></div>
+  <div id="progress"><i></i></div>
+  <div id="rec"><i></i><span id="tc">00:00</span></div>
+
+  <div id="hud">
+    <div id="score">0<small>SCORE</small></div>
+    <div id="combo">x1</div>
+  </div>
+  <div id="timer"><i></i></div>
+
+  <div id="board"></div>
+  <div id="cap"></div>
+  <div id="flash"></div>
+  <div id="miss">MISS</div>
+  <div id="banner"><div class="b"><span class="car">🚔</span><span>POLICE BACKUP</span></div></div>
+
+  <div id="end">
+    <div class="k">RUN COMPLETE</div>
+    <div class="s" id="endScore">0</div>
+    <div class="r" id="endRank">NEW RECORD</div>
+    <div class="cta">YOUR TURN 🐅</div>
+  </div>
+
+  <div id="start">
+    <div class="t">TIGER <em>HUNT</em></div>
+    <div class="s">30 second reel · tap to play with sound</div>
+    <div class="b">▶ PLAY</div>
+  </div>
+
+  <div id="guides">
+    <i class="v" style="left:10%"></i><i class="v" style="left:90%"></i>
+    <i class="h" style="top:12%"></i><i class="h" style="top:88%"></i>
+  </div>
+</div>
+<div id="hint">SPACE pause · R restart · G guides</div>
+
+<script>
+'use strict';
+
+/* ============ timeline ============ */
+const DUR = 30;
+
+// every catch/miss in the run, with the combo it produces
+const EVENTS = [
+  { t: 1.35, k: 'miss', c: 4 },
+  { t: 2.15, k: 'miss', c: 0 },
+  { t: 2.95, k: 'miss', c: 8 },
+  { t: 8.70, k: 'catch', c: 4, combo: 2, gain: 20 },
+  { t: 9.30, k: 'catch', c: 1, combo: 3, gain: 30 },
+  { t: 9.90, k: 'catch', c: 7, combo: 4, gain: 40 },
+  { t: 10.5, k: 'catch', c: 3, combo: 5, gain: 50 },
+  { t: 11.1, k: 'catch', c: 6, combo: 6, gain: 60 },
+  { t: 11.7, k: 'catch', c: 0, combo: 7, gain: 70 },
+  { t: 12.3, k: 'catch', c: 8, combo: 8, gain: 80 },
+  { t: 12.9, k: 'catch', c: 2, combo: 9, gain: 90 },
+  { t: 13.5, k: 'catch', c: 5, combo: 9, gain: 90 },
+  { t: 14.1, k: 'catch', c: 4, combo: 9, gain: 90 },
+  { t: 14.7, k: 'catch', c: 6, combo: 9, gain: 90 },
+  { t: 15.3, k: 'catch', c: 1, combo: 9, gain: 90 },
+  { t: 15.9, k: 'catch', c: 7, combo: 9, gain: 90 },
+  { t: 16.5, k: 'catch', c: 3, combo: 9, gain: 90 },
+  { t: 17.1, k: 'catch', c: 0, combo: 9, gain: 90 },
+  { t: 17.7, k: 'catch', c: 8, combo: 9, gain: 90 },
+  { t: 18.3, k: 'catch', c: 5, combo: 9, gain: 90 },
+  { t: 18.9, k: 'catch', c: 2, combo: 9, gain: 90 },
+  { t: 19.5, k: 'catch', c: 4, combo: 9, gain: 90 },
+  { t: 20.6, k: 'gold', c: 6, combo: 9, gain: 270 },
+  { t: 24.4, k: 'catch', c: 1, combo: 9, gain: 90 },
+  { t: 25.0, k: 'catch', c: 7, combo: 9, gain: 90 },
+  { t: 25.6, k: 'catch', c: 3, combo: 9, gain: 90 },
+  { t: 26.2, k: 'catch', c: 5, combo: 9, gain: 90 },
+  { t: 26.8, k: 'catch', c: 0, combo: 9, gain: 90 },
+  { t: 27.4, k: 'catch', c: 8, combo: 9, gain: 90 }
+];
+
+const SCORE_AT = [];
+(function(){
+  let sum = 0;
+  for (const e of EVENTS){
+    if (e.gain) sum += e.gain;
+    SCORE_AT.push({ t: e.t, score: sum, combo: e.combo || 1 });
+  }
+})();
+
+// captions: [from, to, html, class]
+const CAPS = [
+  [0.15, 1.30, 'I LOST <em>4</em> TIMES<br>IN A ROW', 'hook'],
+  [0.35, 1.30, 'run 5 · one last try', 'sub'],
+  [1.35, 3.95, 'x1 → x1 → x1', 'small'],
+  [4.20, 6.90, 'one more try', 'mid'],
+  [7.00, 7.28, '3', 'count'],
+  [7.30, 7.58, '2', 'count'],
+  [7.60, 7.95, '1', 'count'],
+  [20.35, 23.9, 'GOLDEN', 'gold'],
+  [24.15, 27.0, 'x9 · <em>3s</em> LEFT', 'big'],
+  [29.35, 30.0, 'YOUR TURN', 'loop']
+];
+
+/* ============ dom ============ */
+const $ = id => document.getElementById(id);
+const stage = $('stage'), board = $('board'), cap = $('cap');
+const hud = $('hud'), scoreEl = $('score'), comboEl = $('combo');
+const timer = $('timer'), timerBar = timer.querySelector('i');
+const flash = $('flash'), missEl = $('miss'), banner = $('banner');
+const endCard = $('end'), endScore = $('endScore'), endRank = $('endRank');
+const progressBar = document.querySelector('#progress i');
+const tc = $('tc'), shakeEl = $('shake');
+
+const cells = [];
+for (let i = 0; i < 9; i++){
+  const d = document.createElement('div');
+  d.className = 'cell';
+  d.innerHTML = '<div class="bush">🌿</div><div class="tiger">🐅</div>';
+  board.appendChild(d);
+  cells.push(d);
+}
+
+const capEls = CAPS.map(([a, b, html, cls]) => {
+  const d = document.createElement('div');
+  d.className = 'c ' + cls;
+  d.innerHTML = html;
+  d.dataset.a = a; d.dataset.b = b;
+  cap.appendChild(d);
+  return d;
+});
+
+/* ============ audio ============ */
+let actx = null, soundOn = true;
+function beep(f, dur, type, vol){
+  if (!soundOn) return;
+  try{
+    if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || 'sine'; o.frequency.value = f;
+    g.gain.value = vol == null ? 0.05 : vol;
+    o.connect(g); g.connect(actx.destination);
+    const t0 = actx.currentTime;
+    g.gain.setValueAtTime(g.gain.value, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.start(t0); o.stop(t0 + dur);
+  }catch(e){}
+}
+function sfx(kind){
+  if (kind === 'catch') beep(700, 0.07, 'triangle', 0.05);
+  else if (kind === 'gold'){ beep(880, 0.09, 'square', 0.05); setTimeout(() => beep(1320, 0.12, 'square', 0.045), 60); }
+  else if (kind === 'miss') beep(120, 0.10, 'sawtooth', 0.05);
+  else if (kind === 'tick') beep(520, 0.05, 'square', 0.04);
+  else if (kind === 'end'){ beep(320, 0.14, 'triangle', 0.05); setTimeout(() => beep(210, 0.2, 'triangle', 0.05), 120); }
+}
+function kick(){ beep(70, 0.09, 'sine', 0.10); }
+
+/* ============ state ============ */
+let t = 0, playing = false, lastTs = 0, lastBeat = -1, soundFired = new Set();
+
+const qs = new URLSearchParams(location.search);
+if (qs.has('t')){ t = Math.max(0, Math.min(DUR - 0.001, parseFloat(qs.get('t')) || 0)); }
+
+/* ============ helpers ============ */
+const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+function fade(a, b, c, d, x){
+  if (x <= a || x >= d) return 0;
+  if (x < b) return (x - a) / Math.max(0.001, b - a);
+  if (x < c) return 1;
+  return 1 - (x - c) / Math.max(0.001, d - c);
+}
+
+function stateAt(x){
+  let score = 0, combo = 1;
+  for (const s of SCORE_AT){ if (s.t <= x){ score = s.score; combo = s.combo; } }
+  return { score, combo };
+}
+
+/* ============ render ============ */
+function render(x){
+  // progress + timecode
+  progressBar.style.width = (x / DUR * 100) + '%';
+  const s = Math.floor(x), cs = Math.floor((x % 1) * 100);
+  tc.textContent = '00:' + String(s).padStart(2, '0') + '.' + String(cs).padStart(2, '0');
+
+  // hud visibility
+  const hudOn = x > 7.9 && x < 27.9;
+  hud.classList.toggle('on', hudOn);
+  timer.classList.toggle('on', x > 7.9 && x < 27.4);
+
+  const st = stateAt(x);
+  scoreEl.firstChild.nodeValue = String(st.score);
+  comboEl.textContent = 'x' + st.combo;
+  comboEl.classList.toggle('hot', st.combo >= 5);
+
+  // timer bar 20s -> 0 across the run
+  const tl = Math.max(0, 20 - (x - 8.0));
+  timerBar.style.width = (tl / 20 * 100) + '%';
+  timerBar.classList.toggle('warn', tl < 6);
+
+  // board: which cell is live right now
+  for (let i = 0; i < 9; i++) cells[i].classList.remove('up', 'gold');
+  let goldActive = false;
+  for (const e of EVENTS){
+    const dt = x - e.t;
+    if (dt >= 0 && dt < (e.k === 'gold' ? 0.55 : 0.32)){
+      cells[e.c].classList.add('up');
+      if (e.k === 'gold'){ cells[e.c].classList.add('gold'); goldActive = true; }
+    }
+  }
+
+  // miss stamp
+  let missOp = 0;
+  for (const e of EVENTS){
+    if (e.k !== 'miss') continue;
+    const dt = x - e.t;
+    if (dt >= 0 && dt < 0.45) missOp = Math.max(missOp, fade(e.t, e.t + 0.05, e.t + 0.22, e.t + 0.45, x));
+  }
+  missEl.style.opacity = String(missOp);
+  missEl.style.transform = 'translate(-50%,-50%) rotate(-8deg) scale(' + (1 + (1 - missOp) * 0.06) + ')';
+
+  // captions
+  capEls.forEach(el => {
+    const a = +el.dataset.a, b = +el.dataset.b;
+    const o = fade(a, a + 0.12, b - 0.12, b, x);
+    el.style.opacity = String(o);
+    el.style.transform = (el.classList.contains('mid') || el.classList.contains('count') ? 'translateY(-50%) ' : '') +
+      'scale(' + (0.92 + o * 0.08) + ')';
+  });
+
+  // banner (combo 5 moment)
+  const bOp = fade(10.4, 10.55, 11.6, 11.9, x);
+  banner.style.opacity = String(bOp);
+
+  // gold flash
+  const gdt = x - 20.6;
+  flash.style.opacity = String(gdt >= 0 && gdt < 0.16 ? (1 - gdt / 0.16) * 0.32 : 0);
+
+  // shake on gold
+  if (gdt >= 0 && gdt < 0.25){
+    const k = (1 - gdt / 0.25) * 6;
+    shakeEl.style.transform = 'translate(' + (Math.random() * k - k / 2) + 'px,' + (Math.random() * k - k / 2) + 'px)';
+  } else shakeEl.style.transform = 'none';
+
+  // end card
+  const eOp = fade(27.9, 28.15, 29.0, 29.2, x);
+  endCard.style.opacity = String(eOp);
+  if (eOp > 0){
+    const finalScore = stateAt(28).score;
+    endScore.textContent = finalScore;
+    endRank.textContent = finalScore > 1000 ? 'NEW RECORD' : 'RUN COMPLETE';
+  }
+}
+
+/* ============ loop ============ */
+function frame(ts){
+  if (playing){
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    const prev = t;
+    t += dt;
+    if (t >= DUR){ t = 0; soundFired.clear(); lastBeat = -1; }
+    fireSound(prev, t);
+    render(t);
+  } else {
+    render(t);
+  }
+  requestAnimationFrame(frame);
+}
+
+function fireSound(prev, nowT){
+  for (const e of EVENTS){
+    if (e.t > prev && e.t <= nowT){
+      if (e.k === 'miss') sfx('miss');
+      else if (e.k === 'gold') sfx('gold');
+      else sfx('catch');
+    }
+  }
+  // countdown ticks
+  for (const k of [7.0, 7.3, 7.6]) if (k > prev && k <= nowT) sfx('tick');
+  if (27.9 > prev && 27.9 <= nowT) sfx('end');
+
+  // beat during the run
+  if (nowT > 8 && nowT < 27.5){
+    const b = Math.floor(nowT * 2);
+    if (b !== lastBeat){ lastBeat = b; kick(); }
+  }
+}
+
+/* ============ controls ============ */
+function start(){
+  $('start').classList.add('hide');
+  playing = true; lastTs = 0; t = 0; soundFired.clear(); lastBeat = -1;
+  if (actx && actx.state === 'suspended') actx.resume();
+  beep(520, 0.1, 'triangle', 0.05);
+}
+$('start').addEventListener('pointerdown', e => { e.preventDefault(); start(); });
+
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === ' '){ e.preventDefault(); playing = !playing; lastTs = 0; }
+  if (k === 'r'){ t = 0; playing = true; lastTs = 0; lastBeat = -1; }
+  if (k === 'g') document.getElementById('guides').classList.toggle('on');
+  if (k === 'm'){ soundOn = !soundOn; }
+});
+addEventListener('contextmenu', e => e.preventDefault());
+
+/* boot */
+if (qs.has('t')){ $('start').classList.add('hide'); playing = false; }
+render(t);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

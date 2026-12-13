@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OPERATION TIGER: PURSUIT</title>
+<style>
+:root{
+  --bg:#0b0e10; --panel:#12171a; --panel2:#161d21; --line:#242d33;
+  --text:#d3dde2; --dim:#7c8b94; --dim2:#55636b;
+  --orange:#ff8a1f; --blue:#4da3ff; --red:#ff3b30; --green:#46d68a;
+  --mono:ui-monospace,"JetBrains Mono","Cascadia Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:
+    radial-gradient(1200px 700px at 50% -10%,#141b1f 0%,#0b0e10 60%),
+    #0b0e10;
+  color:var(--text);font:13px/1.45 Inter,"Segoe UI",system-ui,sans-serif;
+  overflow:hidden;
+}
+#app{height:100vh;display:grid;grid-template-rows:auto 1fr auto;gap:0}
+
+/* ---------- top bar ---------- */
+.topbar{
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:18px;
+  padding:10px 16px;background:linear-gradient(180deg,#151b1f,#101518);
+  border-bottom:1px solid var(--line);
+}
+.brand{display:flex;flex-direction:column;gap:2px;min-width:0}
+.brand .t{font-family:var(--mono);font-size:13px;letter-spacing:3px;font-weight:700;color:#eaf3f7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand .s{font-family:var(--mono);font-size:10px;letter-spacing:2px;color:var(--dim2)}
+.clock{text-align:center;font-family:var(--mono)}
+.clock .v{font-size:26px;letter-spacing:2px;color:#eaf3f7;line-height:1}
+.clock .l{font-size:9px;letter-spacing:3px;color:var(--dim2);margin-top:3px}
+.clock.warn .v{color:var(--red);text-shadow:0 0 14px #ff3b3066}
+.right-top{display:flex;justify-content:flex-end;align-items:center;gap:16px}
+.threat{min-width:190px}
+.threat .row{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--dim2);margin-bottom:4px}
+.threat .row b{color:var(--text);font-weight:600}
+.threat .bar{height:6px;background:#1b2328;border:1px solid var(--line);border-radius:2px;overflow:hidden}
+.threat .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#46d68a,#ffd24a 55%,#ff3b30);transition:width .2s}
+.status-pill{
+  font-family:var(--mono);font-size:10px;letter-spacing:2px;padding:6px 10px;
+  border:1px solid var(--line);border-radius:3px;background:#0f1417;color:var(--green);
+  white-space:nowrap;
+}
+.status-pill.alert{color:var(--red);border-color:#5a2420;background:#1a0f0e}
+.status-pill.win{color:var(--orange);border-color:#5a3a18;background:#1a130a}
+
+/* ---------- main ---------- */
+.main{display:grid;grid-template-columns:286px 1fr 286px;gap:10px;padding:10px;min-height:0}
+.panel{
+  background:linear-gradient(180deg,var(--panel),#0f1417);
+  border:1px solid var(--line);border-radius:4px;min-height:0;
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.panel h3{
+  margin:0;padding:9px 12px;font-family:var(--mono);font-size:10px;letter-spacing:2px;
+  color:var(--dim);border-bottom:1px solid var(--line);background:#0e1316;
+  display:flex;justify-content:space-between;align-items:center;flex:0 0 auto;
+}
+.panel h3 em{font-style:normal;color:var(--dim2);font-size:9px}
+.panel .body{padding:11px 12px;overflow:auto;flex:1 1 auto;min-height:0}
+.panel .body::-webkit-scrollbar{width:6px}
+.panel .body::-webkit-scrollbar-thumb{background:#263036;border-radius:3px}
+
+.kv{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-family:var(--mono);font-size:11px;border-bottom:1px dashed #1c2429}
+.kv:last-child{border-bottom:0}
+.kv span{color:var(--dim)}
+.kv b{color:var(--text);font-weight:600;text-align:right}
+.brief{font-size:11.5px;color:#a9b8c0;line-height:1.6;margin:0 0 10px}
+.tag{font-family:var(--mono);font-size:9px;letter-spacing:2px;color:var(--dim2);margin:12px 0 6px}
+.tag:first-child{margin-top:0}
+
+.meter{height:5px;background:#1b2328;border:1px solid var(--line);border-radius:2px;overflow:hidden;margin:5px 0 9px}
+.meter i{display:block;height:100%;width:0;background:var(--green);transition:width .15s}
+.meter.orange i{background:var(--orange)}
+.meter.blue i{background:var(--blue)}
+.meter.red i{background:var(--red)}
+
+.unit{
+  border:1px solid var(--line);border-radius:3px;padding:8px 9px;margin-bottom:7px;background:#0f1518;
+}
+.unit .h{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:10.5px}
+.unit .h b{color:var(--blue);letter-spacing:1px;font-weight:600}
+.unit .h i{font-style:normal;font-size:9px;letter-spacing:1px;color:var(--dim2)}
+.unit .r{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9.5px;color:var(--dim);margin-top:4px}
+.unit.chase{border-color:#5a2420;background:#170f0e}
+.unit.chase .h b{color:var(--red)}
+
+.exit{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:10.5px;padding:5px 0;border-bottom:1px dashed #1c2429}
+.exit:last-child{border-bottom:0}
+.exit b{color:var(--green);font-weight:600}
+.exit .d{color:var(--dim)}
+.exit.near b{color:#8dffc4;text-shadow:0 0 10px #46d68a55}
+
+/* ---------- map ---------- */
+.mapwrap{
+  position:relative;border:1px solid var(--line);border-radius:4px;overflow:hidden;
+  background:#0a0d0f;min-height:0;
+}
+#map{display:block;width:100%;height:100%;cursor:crosshair}
+.mapwrap::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px);
+  mix-blend-mode:overlay;
+}
+.corner{position:absolute;width:18px;height:18px;border:1px solid #3a464d;pointer-events:none}
+.corner.tl{top:8px;left:8px;border-right:0;border-bottom:0}
+.corner.tr{top:8px;right:8px;border-left:0;border-bottom:0}
+.corner.bl{bottom:8px;left:8px;border-right:0;border-top:0}
+.corner.br{bottom:8px;right:8px;border-left:0;border-top:0}
+
+.badge{
+  position:absolute;top:12px;left:34px;font-family:var(--mono);font-size:9.5px;
+  letter-spacing:2px;color:#9fb0b9;background:#0b1013cc;border:1px solid var(--line);
+  padding:4px 8px;border-radius:2px;pointer-events:none;
+}
+.badge b{color:var(--orange)}
+
+.minimap{
+  position:absolute;right:12px;bottom:12px;border:1px solid #2c383f;border-radius:3px;
+  background:#080b0d;overflow:hidden;box-shadow:0 8px 26px #000a;
+}
+.minimap .lab{
+  font-family:var(--mono);font-size:8px;letter-spacing:2px;color:var(--dim2);
+  padding:3px 6px;border-bottom:1px solid #1d262b;background:#0b1013;
+}
+#mini{display:block;cursor:pointer}
+
+.toast{
+  position:absolute;left:50%;top:14px;transform:translateX(-50%);
+  font-family:var(--mono);font-size:11px;letter-spacing:2px;color:#0b0e10;
+  background:var(--orange);padding:6px 14px;border-radius:2px;opacity:0;
+  transition:opacity .25s;pointer-events:none;white-space:nowrap;
+}
+.toast.show{opacity:1}
+
+/* ---------- bottom bar ---------- */
+.bottombar{
+  display:flex;align-items:center;gap:14px;padding:8px 14px;flex-wrap:wrap;
+  background:linear-gradient(0deg,#131a1e,#0e1316);border-top:1px solid var(--line);
+}
+.group{display:flex;align-items:center;gap:6px}
+.group .l{font-family:var(--mono);font-size:8.5px;letter-spacing:2px;color:var(--dim2);margin-right:2px}
+.btn{
+  font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--text);
+  background:#171f23;border:1px solid #2a353b;border-radius:3px;padding:6px 9px;
+  cursor:pointer;transition:.12s;white-space:nowrap;
+}
+.btn:hover{background:#1e282d;border-color:#3a484f}
+.btn.on{background:#1d2a1f;border-color:#3c6a45;color:#a8f0bd}
+.btn.warn{color:#ffb08a;border-color:#4a2c1c}
+.btn:active{transform:translateY(1px)}
+.sep{width:1px;height:20px;background:var(--line)}
+.legend{display:flex;gap:12px;margin-left:auto;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:9px;color:var(--dim)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+
+/* ---------- modal ---------- */
+.modal{
+  position:fixed;inset:0;background:#050809e8;display:none;align-items:center;justify-content:center;
+  padding:24px;z-index:50;backdrop-filter:blur(3px);
+}
+.modal.show{display:flex}
+.card{
+  width:min(560px,100%);background:linear-gradient(180deg,#151d21,#0d1215);
+  border:1px solid #33424a;border-radius:5px;padding:26px 26px 22px;
+  box-shadow:0 30px 90px #000b;position:relative;
+}
+.card::before{
+  content:"";position:absolute;left:0;top:0;width:100%;height:2px;
+  background:linear-gradient(90deg,var(--orange),transparent 60%);
+}
+.card .kicker{font-family:var(--mono);font-size:9px;letter-spacing:3px;color:var(--dim2)}
+.card h1{font-family:var(--mono);font-size:24px;letter-spacing:2px;margin:8px 0 10px;color:#eef6f9}
+.card h1.bad{color:var(--red)}
+.card h1.good{color:var(--green)}
+.card p{color:#a9b8c0;font-size:12.5px;line-height:1.65;margin:0 0 14px}
+.card .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 18px}
+.card .stats div{background:#0e1417;border:1px solid var(--line);border-radius:3px;padding:8px 10px}
+.card .stats small{display:block;font-family:var(--mono);font-size:8px;letter-spacing:2px;color:var(--dim2)}
+.card .stats b{font-family:var(--mono);font-size:16px;color:var(--text)}
+.card .row{display:flex;gap:8px}
+.card .row .btn{flex:1;padding:10px;text-align:center;font-size:11px}
+.card .row .primary{background:var(--orange);color:#120c05;border-color:#ff9d47;font-weight:700}
+.card .row .primary:hover{background:#ffa044}
+
+@media(max-width:1150px){
+  .main{grid-template-columns:1fr;grid-template-rows:auto minmax(320px,1fr) auto;overflow:auto}
+  .panel{max-height:230px}
+  .topbar{grid-template-columns:1fr auto;gap:10px}
+  .right-top{grid-column:1/-1;justify-content:space-between}
+  .minimap{display:none}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="t">OPERATION TIGER: PURSUIT</div>
+      <div class="s" id="lvlLabel">SECTOR 07 · OUTER PERIMETER</div>
+    </div>
+    <div class="clock" id="clock">
+      <div class="v" id="clockV">02:30</div>
+      <div class="l">MISSION CLOCK</div>
+    </div>
+    <div class="right-top">
+      <div class="threat">
+        <div class="row"><span>THREAT LEVEL</span><b id="threatV">LOW · 12%</b></div>
+        <div class="bar"><i id="threatBar"></i></div>
+      </div>
+      <div class="status-pill" id="opStatus">● OPERATIONAL</div>
+    </div>
+  </header>
+
+  <div class="main">
+
+    <aside class="panel">
+      <h3>MISSION BRIEFING <em id="objCode">OBJ-01</em></h3>
+      <div class="body">
+        <p class="brief" id="briefText">Break the cordon and reach an extraction route before the response teams close the sector.</p>
+
+        <div class="tag">TIGER INTELLIGENCE</div>
+        <div class="kv"><span>DESIGNATION</span><b>ALPHA-1</b></div>
+        <div class="kv"><span>TERRAIN</span><b id="tTerrain">FOREST</b></div>
+        <div class="kv"><span>POSTURE</span><b id="tPosture">CONCEALED</b></div>
+        <div class="kv"><span>SPEED</span><b id="tSpeed">0.0 m/s</b></div>
+        <div class="kv"><span>DETECTION</span><b id="tDet">0%</b></div>
+        <div class="meter" id="detMeterWrap"><i id="detMeter"></i></div>
+        <div class="kv"><span>EXPOSURE</span><b id="tExposure">LOW</b></div>
+
+        <div class="tag">ESCAPE STATUS</div>
+        <div id="exitList"></div>
+        <div class="kv" style="margin-top:6px"><span>ROUTES OPEN</span><b id="routesOpen">3 / 3</b></div>
+      </div>
+    </aside>
+
+    <section class="mapwrap" id="mapwrap">
+      <canvas id="map"></canvas>
+      <div class="corner tl"></div><div class="corner tr"></div>
+      <div class="corner bl"></div><div class="corner br"></div>
+      <div class="badge" id="mapBadge">GRID <b>REF 44×32</b> · SAT-LINK NOMINAL</div>
+      <div class="toast" id="toast">DETECTED</div>
+      <div class="minimap">
+        <div class="lab">TACTICAL OVERVIEW</div>
+        <canvas id="mini" width="210" height="152"></canvas>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <h3>RESPONSE UNITS <em id="unitCount">0 ACTIVE</em></h3>
+      <div class="body" id="unitList"></div>
+      <h3>PATROL DOCTRINE</h3>
+      <div class="body" style="flex:0 0 auto">
+        <div class="kv"><span>PATROL</span><b>ROUTE LOOP</b></div>
+        <div class="kv"><span>SWEEP</span><b>SECTOR SEARCH</b></div>
+        <div class="kv"><span>CHASE</span><b>DIRECT PURSUIT</b></div>
+        <div class="kv"><span>SEARCH</span><b>LAST KNOWN</b></div>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="bottombar">
+    <div class="group"><span class="l">MOVE</span>
+      <button class="btn" data-act="help">WASD / ARROWS</button>
+    </div>
+    <div class="sep"></div>
+    <div class="group"><span class="l">POSTURE</span>
+      <button class="btn" id="btnSprint">SPRINT · SHIFT</button>
+      <button class="btn" id="btnCrouch">CONCEAL · C</button>
+    </div>
+    <div class="sep"></div>
+    <div class="group"><span class="l">VIEW</span>
+      <button class="btn" data-act="zoomout">−</button>
+      <button class="btn" data-act="zoomin">+</button>
+      <button class="btn on" data-act="layerGrid">GRID</button>
+      <button class="btn on" data-act="layerZones">ZONES</button>
+      <button class="btn on" data-act="layerPaths">ROUTES</button>
+    </div>
+    <div class="sep"></div>
+    <div class="group"><span class="l">OPS</span>
+      <button class="btn" data-act="pause">PAUSE</button>
+      <button class="btn warn" data-act="restart">RESTART</button>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--orange)"></i>TIGER</span>
+      <span><i class="dot" style="background:var(--blue)"></i>POLICE</span>
+      <span><i class="dot" style="background:var(--red)"></i>DETECTION</span>
+      <span><i class="dot" style="background:var(--green)"></i>EXIT</span>
+    </div>
+  </footer>
+</div>
+
+<div class="modal" id="modal">
+  <div class="card">
+    <div class="kicker" id="mKicker">OPERATION TIGER: PURSUIT</div>
+    <h1 id="mTitle">SECTOR CLEARED</h1>
+    <p id="mText"></p>
+    <div class="stats">
+      <div><small>TIME USED</small><b id="mTime">0:00</b></div>
+      <div><small>DETECTIONS</small><b id="mDet">0</b></div>
+      <div><small>ROUTE</small><b id="mRoute">—</b></div>
+    </div>
+    <div class="row">
+      <button class="btn" id="mRetry">RETRY SECTOR</button>
+      <button class="btn primary" id="mNext">NEXT SECTOR</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+(() => {
+
+/* ============================== config ============================== */
+const TILE = 40, COLS = 44, ROWS = 32, WW = COLS * TILE, WH = ROWS * TILE;
+const T = { GRASS: 0, FOREST: 1, DENSE: 2, ROAD: 3, WATER: 4, BUILDING: 5 };
+const DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
+
+const LEVELS = [
+  { id: 1, code: 'SECTOR 07 · OUTER PERIMETER', obj: 'OBJ-01', seed: 1337, police: 3, view: 205, speed: 74, time: 150,
+    brief: 'Break the outer cordon. Three response units are running route loops along the access roads. Dense forest in the north blocks their optics — use it.' },
+  { id: 2, code: 'SECTOR 12 · RIVER CROSSING', obj: 'OBJ-02', seed: 4242, police: 4, view: 220, speed: 80, time: 150,
+    brief: 'The river splits the sector into two kill boxes. Bridges are covered. Cross where the canopy is thickest and keep exposure under 40%.' },
+  { id: 3, code: 'SECTOR 19 · INDUSTRIAL BELT', obj: 'OBJ-03', seed: 777, police: 5, view: 235, speed: 86, time: 165,
+    brief: 'Warehouse blocks cut line of sight but channel movement. Units here sweep sectors rather than follow fixed routes — expect them to converge.' },
+  { id: 4, code: 'SECTOR 24 · THE LAST FENCE', obj: 'OBJ-04', seed: 9001, police: 6, view: 255, speed: 93, time: 180,
+    brief: 'Final cordon. Six units, overlapping patrols, two viable routes. Every second of exposure pulls another team onto your trail.' }
+];
+
+const TIGER_BASE = 118;
+const CATCH_R = 24;
+const EXIT_R = 46;
+
+/* ============================== helpers ============================== */
+const clamp = (v,a,b) => v < a ? a : v > b ? b : v;
+const lerp = (a,b,t) => a + (b-a)*t;
+const dist = (ax,ay,bx,by) => Math.hypot(ax-bx, ay-by);
+const now = () => performance.now() / 1000;
+
+function mulberry32(a){
+  return function(){
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+class MinHeap{
+  constructor(){ this.k = []; this.p = []; }
+  get size(){ return this.k.length; }
+  push(k,p){ this.k.push(k); this.p.push(p); this.up(this.k.length-1); }
+  pop(){
+    const top = this.k[0];
+    const lk = this.k.pop(), lp = this.p.pop();
+    if (this.k.length){ this.k[0] = lk; this.p[0] = lp; this.down(0); }
+    return top;
+  }
+  up(i){ while (i > 0){ const p = (i-1) >> 1; if (this.p[p] <= this.p[i]) break; this.swap(i,p); i = p; } }
+  down(i){
+    const n = this.k.length;
+    for(;;){
+      const l = i*2+1, r = l+1; let m = i;
+      if (l < n && this.p[l] < this.p[m]) m = l;
+      if (r < n && this.p[r] < this.p[m]) m = r;
+      if (m === i) break;
+      this.swap(i,m); i = m;
+    }
+  }
+  swap(a,b){
+    const k = this.k[a]; this.k[a] = this.k[b]; this.k[b] = k;
+    const p = this.p[a]; this.p[a] = this.p[b]; this.p[b] = p;
+  }
+}
+
+/* ============================== terrain ============================== */
+function passable(grid,x,y){
+  if (x < 0 || x >= COLS || y < 0 || y >= ROWS) return false;
+  const t = grid[y][x];
+  return t !== T.WATER && t !== T.BUILDING;
+}
+function moveCost(grid,x,y){
+  const t = grid[y][x];
+  if (t === T.ROAD) return 0.7;
+  if (t === T.FOREST) return 1.8;
+  if (t === T.DENSE) return 2.7;
+  return 1;
+}
+
+function generate(level){
+  const rnd = mulberry32(level.seed);
+  const grid = [];
+  for (let y = 0; y < ROWS; y++) grid.push(new Array(COLS).fill(T.GRASS));
+  const set = (x,y,t) => { if (x>=0 && x<COLS && y>=0 && y<ROWS) grid[y][x] = t; };
+  const rect = (x0,y0,w,h,t) => { for (let y=y0;y<y0+h;y++) for (let x=x0;x<x0+w;x++) set(x,y,t); };
+
+  // arterial roads
+  for (const rx of [9, 31]) for (let y = 0; y < ROWS; y++){ set(rx,y,T.ROAD); set(rx+1,y,T.ROAD); }
+  for (const ry of [8, 23]) for (let x = 0; x < COLS; x++){ set(x,ry,T.ROAD); set(x,ry+1,T.ROAD); }
+
+  // meandering river
+  let rx = 18 + Math.floor(rnd()*3);
+  for (let y = 0; y < ROWS; y++){
+    rx += Math.round((rnd()-0.5)*1.7);
+    rx = clamp(rx, 15, 26);
+    for (let k = 0; k < 2; k++) if (grid[y][rx+k] !== T.ROAD) set(rx+k, y, T.WATER);
+  }
+  // bridges where roads cross water
+  for (const ry of [8, 23]) for (let x = 14; x < 28; x++){
+    if (grid[ry][x] === T.WATER) set(x, ry, T.ROAD);
+    if (grid[ry+1][x] === T.WATER) set(x, ry+1, T.ROAD);
+  }
+
+  // forest
+  for (let i = 0; i < 15; i++){
+    const cx = Math.floor(rnd()*COLS), cy = Math.floor(rnd()*ROWS), r = 2 + rnd()*4.2;
+    for (let y = Math.floor(cy-r); y <= cy+r; y++) for (let x = Math.floor(cx-r); x <= cx+r; x++){
+      if (x<0||x>=COLS||y<0||y>=ROWS) continue;
+      if (grid[y][x] !== T.GRASS) continue;
+      if (dist(x,y,cx,cy) <= r) set(x,y,T.FOREST);
+    }
+  }
+  // dense cores inside forest
+  for (let i = 0; i < 8; i++){
+    const cx = Math.floor(rnd()*COLS), cy = Math.floor(rnd()*ROWS), r = 1.6 + rnd()*2.4;
+    for (let y = Math.floor(cy-r); y <= cy+r; y++) for (let x = Math.floor(cx-r); x <= cx+r; x++){
+      if (x<0||x>=COLS||y<0||y>=ROWS) continue;
+      if (grid[y][x] !== T.FOREST) continue;
+      if (dist(x,y,cx,cy) <= r) set(x,y,T.DENSE);
+    }
+  }
+  // buildings beside roads
+  for (let i = 0; i < 9; i++){
+    const w = 2 + Math.floor(rnd()*3), h = 2 + Math.floor(rnd()*2);
+    const x = 2 + Math.floor(rnd()*(COLS-w-4)), y = 2 + Math.floor(rnd()*(ROWS-h-4));
+    let ok = true;
+    for (let yy = y-1; yy <= y+h && ok; yy++) for (let xx = x-1; xx <= x+w; xx++){
+      if (xx<0||xx>=COLS||yy<0||yy>=ROWS) continue;
+      if (grid[yy][xx] === T.ROAD || grid[yy][xx] === T.WATER){ ok = false; break; }
+    }
+    if (ok) rect(x,y,w,h,T.BUILDING);
+  }
+
+  // clear spawn pocket
+  const start = { x: Math.floor(COLS*0.12), y: Math.floor(ROWS*0.5) };
+  for (let y = start.y-1; y <= start.y+1; y++) for (let x = start.x-1; x <= start.x+1; x++) set(x,y,T.GRASS);
+
+  return { grid, start, rnd };
+}
+
+function reachableFrom(grid, start){
+  const seen = new Set([start.x + ',' + start.y]);
+  const q = [start];
+  while (q.length){
+    const c = q.pop();
+    for (const [dx,dy] of DIRS){
+      const nx = c.x+dx, ny = c.y+dy, k = nx+','+ny;
+      if (seen.has(k) || !passable(grid,nx,ny)) continue;
+      seen.add(k); q.push({x:nx,y:ny});
+    }
+  }
+  return seen;
+}
+
+function pickExits(grid, seen, rnd, count){
+  const cands = [];
+  for (let x = 0; x < COLS; x++){ cands.push({x,y:0}); cands.push({x,y:ROWS-1}); }
+  for (let y = 0; y < ROWS; y++){ cands.push({x:0,y}); cands.push({x:COLS-1,y}); }
+  let good = cands.filter(c => seen.has(c.x+','+c.y) && passable(grid,c.x,c.y));
+  for (let i = good.length-1; i > 0; i--){ const j = Math.floor(rnd()*(i+1)); const t = good[i]; good[i] = good[j]; good[j] = t; }
+  const out = [];
+  for (const c of good){
+    if (out.every(p => dist(p.x,p.y,c.x,c.y) > 8)) out.push(c);
+    if (out.length >= count) break;
+  }
+  return out.length ? out : good.slice(0,count);
+}
+
+function spawnPolice(grid, seen, start, n, rnd){
+  const all = [...seen].map(k => { const p = k.split(','); return { x:+p[0], y:+p[1] }; });
+  all.sort((a,b) => dist(b.x,b.y,start.x,start.y) - dist(a.x,a.y,start.x,start.y));
+  const out = [];
+  for (const c of all){
+    if (out.length >= n) break;
+    if (dist(c.x,c.y,start.x,start.y) < 12) continue;
+    if (out.every(u => dist(u.x,u.y,c.x,c.y) > 4)) out.push(c);
+  }
+  return out;
+}
+
+/* ============================== pathfinding ============================== */
+function findPath(grid, from, to){
+  if (!passable(grid,to.x,to.y)) return null;
+  const key = (x,y) => y*COLS + x;
+  const goal = key(to.x,to.y);
+  const gScore = new Float32Array(COLS*ROWS).fill(Infinity);
+  const came = new Int32Array(COLS*ROWS).fill(-1);
+  const closed = new Uint8Array(COLS*ROWS);
+  const open = new MinHeap();
+  const s = key(from.x,from.y);
+  gScore[s] = 0;
+  open.push(s, dist(from.x,from.y,to.x,to.y));
+  while (open.size){
+    const cur = open.pop();
+    if (closed[cur]) continue;
+    if (cur === goal){
+      const path = [];
+      let c = cur;
+      while (c !== -1){ path.push({ x: c % COLS, y: (c / COLS) | 0 }); c = came[c]; }
+      path.reverse();
+      return path;
+    }
+    closed[cur] = 1;
+    const cx = cur % COLS, cy = (cur / COLS) | 0;
+    for (const [dx,dy] of DIRS){
+      const nx = cx+dx, ny = cy+dy;
+      if (!passable(grid,nx,ny)) continue;
+      const nk = key(nx,ny);
+      if (closed[nk]) continue;
+      const tentative = gScore[cur] + moveCost(grid,nx,ny);
+      if (tentative < gScore[nk]){
+        gScore[nk] = tentative;
+        came[nk] = cur;
+        open.push(nk, tentative + dist(nx,ny,to.x,to.y));
+      }
+    }
+  }
+  return null;
+}
+
+function lineOfSight(grid, ax, ay, bx, by){
+  let x0 = Math.floor(ax/TILE), y0 = Math.floor(ay/TILE);
+  const x1 = Math.floor(bx/TILE), y1 = Math.floor(by/TILE);
+  const dx = Math.abs(x1-x0), dy = Math.abs(y1-y0);
+  const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  let err = dx - dy;
+  let guard = 0;
+  while (guard++ < 400){
+    if (x0 === x1 && y0 === y1) return true;
+    if (!(x0 === Math.floor(ax/TILE) && y0 === Math.floor(ay/TILE))){
+      if (x0 < 0 || x0 >= COLS || y0 < 0 || y0 >= ROWS) return false;
+      const t = grid[y0][x0];
+      if (t === T.BUILDING || t === T.DENSE) return false;
+    }
+    const e2 = 2*err;
+    if (e2 > -dy){ err -= dy; x0 += sx; }
+    if (e2 < dx){ err += dx; y0 += sy; }
+  }
+  return false;
+}
+
+/* ============================== state ============================== */
+const view = { w: 800, h: 600, dpr: 1 };
+const cam = { x: WW/2, y: WH/2, zoom: 1, follow: true };
+const layers = { grid: true, zones: true, paths: true };
+const keys = Object.create(null);
+
+const game = {
+  levelIdx: 0, level: null, grid: null, exits: [], units: [],
+  tiger: null, timeLeft: 0, running: false, paused: false, over: false,
+  detections: 0, routeName: '—', lastHud: 0, terrainCanvas: null,
+  waypoint: null, toastT: 0, alert: 0, shake: 0
+};
+
+/* ============================== level setup ============================== */
+function loadLevel(idx){
+  game.levelIdx = clamp(idx, 0, LEVELS.length-1);
+  const level = LEVELS[game.levelIdx];
+  game.level = level;
+
+  const gen = generate(level);
+  game.grid = gen.grid;
+  const seen = reachableFrom(gen.grid, gen.start);
+  const exits = pickExits(gen.grid, seen, gen.rnd, 3);
+
+  game.tiger = {
+    x: gen.start.x*TILE + TILE/2, y: gen.start.y*TILE + TILE/2,
+    vx: 0, vy: 0, r: 12, dir: 0, sprint: false, crouch: false,
+    hidden: false, trail: [], terrain: 'GRASS', speed: 0
+  };
+
+  const spots = spawnPolice(gen.grid, seen, gen.start, level.police, gen.rnd);
+  game.units = spots.map((s, i) => {
+    const patrol = [];
+    for (let k = 0; k < 4; k++){
+      const a = gen.rnd()*Math.PI*2, r = 4 + gen.rnd()*7;
+      const px = clamp(Math.round(s.x + Math.cos(a)*r), 0, COLS-1);
+      const py = clamp(Math.round(s.y + Math.sin(a)*r), 0, ROWS-1);
+      if (passable(gen.grid,px,py)) patrol.push({x:px,y:py});
+    }
+    return {
+      id: 'UNIT-' + String(i+1).padStart(2,'0'),
+      callsign: ['K9','VECTOR','PATROL','SWEEP','RANGER','DELTA'][i % 6] + '-' + (i+1),
+      x: s.x*TILE + TILE/2, y: s.y*TILE + TILE/2,
+      vx: 0, vy: 0, dir: 0,
+      speed: level.speed * (0.9 + gen.rnd()*0.25),
+      view: level.view * (0.92 + gen.rnd()*0.16),
+      state: i % 3 === 0 ? 'sweep' : 'patrol',
+      path: null, pathIdx: 0, repathT: 0, target: null,
+      patrol: patrol.length ? patrol : [{x:s.x,y:s.y}], patrolIdx: 0,
+      det: 0, spotted: false, lastKnown: null, loseT: 0, sweepT: 0,
+      phase: gen.rnd()*Math.PI*2
+    };
+  });
+
+  game.exits = exits.map((e, i) => ({
+    x: e.x*TILE + TILE/2, y: e.y*TILE + TILE/2,
+    label: 'EXIT-' + String.fromCharCode(65+i),
+    x0: e.x, y0: e.y
+  }));
+
+  game.timeLeft = level.time;
+  game.detections = 0;
+  game.over = false;
+  game.paused = false;
+  game.running = true;
+  game.alert = 0;
+  game.waypoint = null;
+  game.routeName = '—';
+
+  cam.x = game.tiger.x; cam.y = game.tiger.y; cam.zoom = 1.05; cam.follow = true;
+
+  game.terrainCanvas = renderTerrain(gen.grid);
+
+  document.getElementById('lvlLabel').textContent = level.code;
+  document.getElementById('briefText').textContent = level.brief;
+  document.getElementById('objCode').textContent = level.obj;
+  hideModal();
+  updateHud(true);
+}
+
+/* ============================== terrain rendering ============================== */
+function hash(x,y){
+  let h = (x*374761393 + y*668265263) ^ 0x5bf03635;
+  h = (h ^ (h >>> 13)) * 1274126177;
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+function renderTerrain(grid){
+  const c = document.createElement('canvas');
+  c.width = WW; c.height = WH;
+  const g = c.getContext('2d');
+
+  for (let y = 0; y < ROWS; y++){
+    for (let x = 0; x < COLS; x++){
+      const t = grid[y][x];
+      const n = hash(x,y);
+      let base;
+      if (t === T.GRASS) base = 26 + n*10;
+      else if (t === T.FOREST) base = 34 + n*14;
+      else if (t === T.DENSE) base = 20 + n*10;
+      else if (t === T.ROAD) base = 40 + n*6;
+      else if (t === T.WATER) base = 30 + n*8;
+      else base = 22 + n*6;
+
+      if (t === T.WATER) g.fillStyle = 'rgb(' + Math.round(base*0.5) + ',' + Math.round(base*1.1) + ',' + Math.round(base*1.5) + ')';
+      else if (t === T.ROAD) g.fillStyle = 'rgb(' + Math.round(base) + ',' + Math.round(base*1.05) + ',' + Math.round(base*1.08) + ')';
+      else if (t === T.BUILDING) g.fillStyle = 'rgb(' + Math.round(base) + ',' + Math.round(base*1.05) + ',' + Math.round(base*1.1) + ')';
+      else g.fillStyle = 'rgb(' + Math.round(base*0.55) + ',' + Math.round(base) + ',' + Math.round(base*0.72) + ')';
+      g.fillRect(x*TILE, y*TILE, TILE, TILE);
+
+      if (t === T.FOREST || t === T.DENSE){
+        const count = t === T.DENSE ? 9 : 5;
+        for (let i = 0; i < count; i++){
+          const px = x*TILE + hash(x*7+i, y*3) * TILE;
+          const py = y*TILE + hash(x*5, y*11+i) * TILE;
+          const r = 2 + hash(x+i, y+i) * 3;
+          g.fillStyle = t === T.DENSE ? 'rgba(12,46,26,.75)' : 'rgba(24,64,36,.6)';
+          g.beginPath(); g.arc(px,py,r,0,Math.PI*2); g.fill();
+        }
+      }
+      if (t === T.WATER){
+        g.strokeStyle = 'rgba(120,190,220,.14)';
+        g.lineWidth = 1;
+        for (let i = 1; i < 3; i++){
+          g.beginPath();
+          g.moveTo(x*TILE, y*TILE + i*TILE/3 + hash(x,y+i)*4);
+          g.lineTo(x*TILE + TILE, y*TILE + i*TILE/3);
+          g.stroke();
+        }
+      }
+      if (t === T.BUILDING){
+        g.strokeStyle = 'rgba(150,170,180,.22)';
+        g.lineWidth = 2;
+        g.strokeRect(x*TILE+2, y*TILE+2, TILE-4, TILE-4);
+        g.fillStyle = 'rgba(0,0,0,.25)';
+        g.fillRect(x*TILE+2, y*TILE+2, TILE-4, TILE-4);
+      }
+      if (t === T.ROAD){
+        g.strokeStyle = 'rgba(190,200,205,.10)';
+        g.lineWidth = 1;
+        g.beginPath();
+        g.moveTo(x*TILE, y*TILE + TILE/2);
+        g.lineTo(x*TILE + TILE, y*TILE + TILE/2);
+        g.stroke();
+      }
+    }
+  }
+  return c;
+}
+
+/* ============================== movement ============================== */
+function solidAt(grid, wx, wy, r){
+  const pts = [[-r,-r],[r,-r],[-r,r],[r,r],[0,0]];
+  for (const [ox,oy] of pts){
+    const tx = Math.floor((wx+ox)/TILE), ty = Math.floor((wy+oy)/TILE);
+    if (tx < 0 || tx >= COLS || ty < 0 || ty >= ROWS) return true;
+    const t = grid[ty][tx];
+    if (t === T.WATER || t === T.BUILDING) return true;
+  }
+  return false;
+}
+
+function moveEntity(grid, e, nx, ny, r){
+  if (!solidAt(grid, nx, e.y, r)) e.x = nx;
+  if (!solidAt(grid, e.x, ny, r)) e.y = ny;
+  e.x = clamp(e.x, r, WW-r);
+  e.y = clamp(e.y, r, WH-r);
+}
+
+function tileAt(wx, wy){
+  const tx = clamp(Math.floor(wx/TILE), 0, COLS-1);
+  const ty = clamp(Math.floor(wy/TILE), 0, ROWS-1);
+  return game.grid[ty][tx];
+}
+
+/* ============================== tiger update ============================== */
+function updateTiger(dt){
+  const t = game.tiger;
+  let ax = 0, ay = 0;
+  if (keys['a'] || keys['arrowleft']) ax -= 1;
+  if (keys['d'] || keys['arrowright']) ax += 1;
+  if (keys['w'] || keys['arrowup']) ay -= 1;
+  if (keys['s'] || keys['arrowdown']) ay += 1;
+
+  if (ax || ay){
+    game.waypoint = null;
+    const m = Math.hypot(ax,ay); ax /= m; ay /= m;
+  } else if (game.waypoint){
+    const d = dist(t.x,t.y,game.waypoint.x,game.waypoint.y);
+    if (d < 10) game.waypoint = null;
+    else { ax = (game.waypoint.x - t.x)/d; ay = (game.waypoint.y - t.y)/d; }
+  }
+
+  const terrain = tileAt(t.x, t.y);
+  let base = TIGER_BASE;
+  if (terrain === T.ROAD) base *= 1.28;
+  else if (terrain === T.FOREST) base *= 0.82;
+  else if (terrain === T.DENSE) base *= 0.66;
+
+  t.sprint = !!keys['shift'];
+  const speedCap = base * (t.sprint ? 1.5 : 1) * (t.crouch ? 0.55 : 1);
+
+  t.vx += ax * 1500 * dt;
+  t.vy += ay * 1500 * dt;
+  const f = Math.exp(-9 * dt);
+  t.vx *= f; t.vy *= f;
+  const sp = Math.hypot(t.vx, t.vy);
+  if (sp > speedCap){ t.vx = t.vx/sp*speedCap; t.vy = t.vy/sp*speedCap; }
+  t.speed = Math.hypot(t.vx, t.vy);
+
+  if (ax || ay) t.dir = Math.atan2(ay, ax);
+  moveEntity(game.grid, t, t.x + t.vx*dt, t.y + t.vy*dt, t.r);
+
+  const inDense = tileAt(t.x,t.y) === T.DENSE;
+  t.hidden = inDense && (t.crouch || t.speed < 46);
+  t.terrain = ['GRASS','FOREST','DENSE','ROAD','WATER','BUILDING'][tileAt(t.x,t.y)];
+
+  // trail
+  t.trail.push({x:t.x, y:t.y, a:1});
+  if (t.trail.length > 70) t.trail.shift();
+  for (const p of t.trail) p.a -= dt*0.35;
+}
+
+/* ============================== police update ============================== */
+function unitSees(u){
+  const t = game.tiger;
+  const d = dist(u.x,u.y,t.x,t.y);
+  let range = u.view;
+  if (t.hidden) range *= 0.42;
+  if (t.sprint) range *= 1.18;
+  if (d > range) return 0;
+  if (!lineOfSight(game.grid, u.x, u.y, t.x, t.y)) return 0;
+  return clamp(1 - (d / range) * 0.55, 0.08, 1);
+}
+
+function setUnitTarget(u, tile){
+  u.target = tile;
+  const from = { x: Math.floor(u.x/TILE), y: Math.floor(u.y/TILE) };
+  u.path = findPath(game.grid, from, tile);
+  u.pathIdx = 0;
+  u.repathT = 0;
+}
+
+function nextPatrol(u){
+  const p = u.patrol[u.patrolIdx % u.patrol.length];
+  u.patrolIdx++;
+  setUnitTarget(u, p);
+}
+
+function randomSectorPoint(u){
+  const cx = Math.floor(u.x/TILE), cy = Math.floor(u.y/TILE);
+  for (let i = 0; i < 24; i++){
+    const x = clamp(cx + Math.round((Math.random()-0.5)*16), 1, COLS-2);
+    const y = clamp(cy + Math.round((Math.random()-0.5)*14), 1, ROWS-2);
+    if (passable(game.grid,x,y)) return {x,y};
+  }
+  return {x:cx,y:cy};
+}
+
+function updateUnits(dt){
+  const t = game.tiger;
+  let anyChase = false;
+
+  for (const u of game.units){
+    const seen = unitSees(u);
+
+    if (seen > 0){
+      u.det = clamp(u.det + seen * dt * 1.5, 0, 1);
+      u.lastKnown = { x: t.x, y: t.y };
+      u.loseT = 0;
+    } else {
+      u.det = clamp(u.det - dt * 0.55, 0, 1);
+      if (u.state === 'chase') u.loseT += dt;
+    }
+
+    if (u.det >= 1 && u.state !== 'chase'){
+      u.state = 'chase';
+      u.spotted = true;
+      game.detections++;
+      game.alert = Math.min(1, game.alert + 0.5);
+      toast('TIGER DETECTED · ' + u.callsign);
+      // pull nearby units onto the trail
+      for (const o of game.units){
+        if (o === u) continue;
+        if (dist(o.x,o.y,u.x,u.y) < 520 && o.state !== 'chase'){
+          o.state = 'search';
+          o.lastKnown = { x: t.x, y: t.y };
+          setUnitTarget(o, { x: Math.floor(t.x/TILE), y: Math.floor(t.y/TILE) });
+        }
+      }
+    }
+
+    if (u.state === 'chase'){
+      anyChase = true;
+      if (u.loseT > 4.5){
+        u.state = 'search';
+        u.det = 0.4;
+        if (u.lastKnown) setUnitTarget(u, { x: Math.floor(u.lastKnown.x/TILE), y: Math.floor(u.lastKnown.y/TILE) });
+      } else {
+        u.repathT -= dt;
+        if (u.repathT <= 0 || !u.path){
+          setUnitTarget(u, { x: Math.floor(t.x/TILE), y: Math.floor(t.y/TILE) });
+          u.repathT = 0.45;
+        }
+      }
+    }
+
+    if (u.state === 'search'){
+      if (!u.path || u.pathIdx >= u.path.length){
+        u.state = 'patrol';
+        u.det = Math.max(0, u.det - 0.2);
+      }
+    }
+
+    if (u.state === 'patrol' || u.state === 'sweep'){
+      u.repathT -= dt;
+      const idle = !u.path || u.pathIdx >= u.path.length;
+      if (idle || u.repathT <= 0){
+        if (u.state === 'sweep') setUnitTarget(u, randomSectorPoint(u));
+        else nextPatrol(u);
+        u.repathT = 8;
+      }
+    }
+
+    // advance along path
+    let speed = u.speed * (u.state === 'chase' ? 1.3 : 1);
+    const tile = tileAt(u.x,u.y);
+    if (tile === T.FOREST) speed *= 0.72;
+    else if (tile === T.DENSE) speed *= 0.55;
+    else if (tile === T.ROAD) speed *= 1.15;
+
+    if (u.path && u.pathIdx < u.path.length){
+      const node = u.path[u.pathIdx];
+      const tx = node.x*TILE + TILE/2, ty = node.y*TILE + TILE/2;
+      const d = dist(u.x,u.y,tx,ty);
+      if (d < 6){ u.pathIdx++; }
+      else {
+        const nx = (tx-u.x)/d, ny = (ty-u.y)/d;
+        u.dir = Math.atan2(ny,nx);
+        u.vx = nx*speed; u.vy = ny*speed;
+        moveEntity(game.grid, u, u.x + u.vx*dt, u.y + u.vy*dt, 11);
+      }
+    } else if (u.state === 'chase'){
+      // no route (blocked target): steer straight at the tiger instead of freezing
+      const d = dist(u.x,u.y,t.x,t.y) || 1;
+      u.dir = Math.atan2(t.y-u.y, t.x-u.x);
+      u.vx = (t.x-u.x)/d*speed; u.vy = (t.y-u.y)/d*speed;
+      moveEntity(game.grid, u, u.x + u.vx*dt, u.y + u.vy*dt, 11);
+    } else {
+      u.vx = u.vy = 0;
+    }
+
+    if (dist(u.x,u.y,t.x,t.y) < CATCH_R){
+      endMission(false, 'UNIT ' + u.callsign + ' closed the distance. Tiger contained.');
+      return;
+    }
+  }
+
+  if (anyChase) game.alert = Math.min(1, game.alert + dt*0.35);
+  else game.alert = Math.max(0, game.alert - dt*0.22);
+}
+
+/* ============================== mission end ============================== */
+function endMission(win, text){
+  if (game.over) return;
+  game.over = true;
+  game.running = false;
+
+  if (win){
+    game.routeName = game.exits.find(e => dist(game.tiger.x,game.tiger.y,e.x,e.y) < EXIT_R + 30)?.label || 'EXIT';
+    if (game.levelIdx < LEVELS.length - 1){
+      showModal('good', 'SECTOR CLEARED', text, 'ADVANCE');
+    } else {
+      showModal('good', 'OPERATION COMPLETE', 'All four cordons broken. The tiger is out of the sector. Mission success.', 'REPLAY');
+    }
+  } else {
+    showModal('bad', 'MISSION FAILED', text, 'RETRY');
+  }
+}
+
+/* ============================== main loop ============================== */
+let lastT = now();
+function frame(){
+  const t = now();
+  let dt = Math.min(0.05, t - lastT);
+  lastT = t;
+
+  if (game.running && !game.paused && !game.over){
+    game.timeLeft -= dt;
+    updateTiger(dt);
+    updateUnits(dt);
+
+    for (const e of game.exits){
+      if (dist(game.tiger.x,game.tiger.y,e.x,e.y) < EXIT_R){
+        endMission(true, 'Extraction reached through ' + e.label + '. The cordon is broken.');
+        break;
+      }
+    }
+    if (!game.over && game.timeLeft <= 0){
+      endMission(false, 'Mission clock expired. The sector is sealed and the trail has gone cold.');
+    }
+  }
+
+  for (const p of game.tiger.trail) p.a -= dt*0.2;
+
+  updateCamera(dt);
+  draw();
+  if (t - game.lastHud > 0.12){ updateHud(false); game.lastHud = t; }
+  requestAnimationFrame(frame);
+}
+
+/* ============================== camera ============================== */
+function updateCamera(dt){
+  if (cam.follow){
+    cam.x = lerp(cam.x, game.tiger.x, 1 - Math.exp(-6*dt));
+    cam.y = lerp(cam.y, game.tiger.y, 1 - Math.exp(-6*dt));
+  }
+  const halfW = view.w/(2*cam.zoom), halfH = view.h/(2*cam.zoom);
+  cam.x = clamp(cam.x, Math.min(halfW, WW/2), Math.max(WW-halfW, WW/2));
+  cam.y = clamp(cam.y, Math.min(halfH, WH/2), Math.max(WH-halfH, WH/2));
+}
+
+function screenToWorld(sx, sy){
+  return {
+    x: (sx - view.w/2)/cam.zoom + cam.x,
+    y: (sy - view.h/2)/cam.zoom + cam.y
+  };
+}
+
+/* ============================== draw ============================== */
+const canvas = document.getElementById('map');
+const ctx = canvas.getContext('2d');
+const mini = document.getElementById('mini');
+const mctx = mini.getContext('2d');
+
+function draw(){
+  ctx.setTransform(view.dpr,0,0,view.dpr,0,0);
+  ctx.clearRect(0,0,view.w,view.h);
+  ctx.fillStyle = '#070a0b';
+  ctx.fillRect(0,0,view.w,view.h);
+
+  ctx.save();
+  ctx.translate(view.w/2, view.h/2);
+  ctx.scale(cam.zoom, cam.zoom);
+  ctx.translate(-cam.x, -cam.y);
+
+  if (game.terrainCanvas) ctx.drawImage(game.terrainCanvas, 0, 0);
+
+  if (layers.grid) drawGrid();
+  if (layers.paths) drawPatrols();
+  drawExits();
+  if (layers.zones) drawZones();
+  drawTrail();
+  for (const u of game.units) drawUnit(u);
+  drawTiger();
+
+  ctx.restore();
+  drawMinimap();
+}
+
+function drawGrid(){
+  const step = TILE*2;
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = 'rgba(120,160,175,.10)';
+  ctx.beginPath();
+  for (let x = 0; x <= WW; x += step){ ctx.moveTo(x,0); ctx.lineTo(x,WH); }
+  for (let y = 0; y <= WH; y += step){ ctx.moveTo(0,y); ctx.lineTo(WW,y); }
+  ctx.stroke();
+
+  if (cam.zoom > 0.62){
+    ctx.fillStyle = 'rgba(150,180,190,.35)';
+    ctx.font = '9px ui-monospace, Consolas, monospace';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    for (let x = 0; x < COLS; x += 4){
+      const label = String.fromCharCode(65 + (x/4 % 26)) + String(Math.floor(x/4)+1).padStart(2,'0');
+      ctx.fillText(label, x*TILE + 4, 3);
+    }
+    for (let y = 0; y < ROWS; y += 4){
+      ctx.fillText(String(y+1).padStart(2,'0'), 4, y*TILE + 3);
+    }
+  }
+}
+
+function drawPatrols(){
+  ctx.lineWidth = 1.4;
+  ctx.setLineDash([6,6]);
+  for (const u of game.units){
+    if (u.state === 'chase' || !u.path) continue;
+    ctx.strokeStyle = 'rgba(77,163,255,.20)';
+    ctx.beginPath();
+    for (let i = u.pathIdx; i < u.path.length; i++){
+      const n = u.path[i];
+      const x = n.x*TILE + TILE/2, y = n.y*TILE + TILE/2;
+      if (i === u.pathIdx) ctx.moveTo(u.x,u.y), ctx.lineTo(x,y);
+      else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+}
+
+function drawExits(){
+  const pulse = 0.5 + 0.5*Math.sin(now()*2.2);
+  for (const e of game.exits){
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, EXIT_R*(0.9 + pulse*0.18), 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(70,214,138,.10)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(70,214,138,' + (0.45 + pulse*0.35) + ')';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, 5, 0, Math.PI*2);
+    ctx.fillStyle = '#46d68a';
+    ctx.fill();
+    ctx.fillStyle = 'rgba(160,255,205,.85)';
+    ctx.font = '10px ui-monospace, Consolas, monospace';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.fillText(e.label, e.x, e.y - EXIT_R - 4);
+  }
+}
+
+function drawZones(){
+  const pulse = 0.5 + 0.5*Math.sin(now()*1.8);
+  for (const u of game.units){
+    const r = u.view * (game.tiger.hidden ? 0.42 : 1);
+    const hot = u.state === 'chase';
+    const grad = ctx.createRadialGradient(u.x,u.y,r*0.15,u.x,u.y,r);
+    grad.addColorStop(0,'rgba(255,59,48,' + (hot ? 0.10 : 0.05) + ')');
+    grad.addColorStop(1,'rgba(255,59,48,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.arc(u.x,u.y,r,0,Math.PI*2); ctx.fill();
+
+    ctx.strokeStyle = 'rgba(255,59,48,' + (hot ? 0.35 : 0.16) + ')';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(u.x,u.y,r,0,Math.PI*2); ctx.stroke();
+
+    // radar sweep wedge
+    const a = now()*1.6 + u.phase;
+    ctx.beginPath();
+    ctx.moveTo(u.x,u.y);
+    ctx.arc(u.x,u.y, r*0.92, a, a + 0.5);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,80,60,' + (0.05 + pulse*0.05) + ')';
+    ctx.fill();
+  }
+}
+
+function drawTrail(){
+  for (let i = 1; i < game.tiger.trail.length; i++){
+    const a = game.tiger.trail[i-1], b = game.tiger.trail[i];
+    if (b.a <= 0) continue;
+    ctx.strokeStyle = 'rgba(255,138,31,' + Math.max(0,b.a*0.35) + ')';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+  }
+}
+
+function drawUnit(u){
+  const ang = u.dir;
+  ctx.save();
+  ctx.translate(u.x,u.y);
+
+  // body
+  ctx.beginPath();
+  ctx.arc(0,0,13,0,Math.PI*2);
+  ctx.fillStyle = u.state === 'chase' ? 'rgba(255,59,48,.22)' : 'rgba(77,163,255,.18)';
+  ctx.fill();
+  ctx.strokeStyle = u.state === 'chase' ? '#ff3b30' : '#4da3ff';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  // heading
+  ctx.rotate(ang);
+  ctx.beginPath();
+  ctx.moveTo(9,0); ctx.lineTo(-5,-6); ctx.lineTo(-5,6); ctx.closePath();
+  ctx.fillStyle = u.state === 'chase' ? '#ff3b30' : '#4da3ff';
+  ctx.fill();
+  ctx.rotate(-ang);
+
+  // detection ring
+  if (u.det > 0.02){
+    ctx.beginPath();
+    ctx.arc(0,0,17,-Math.PI/2,-Math.PI/2 + u.det*Math.PI*2);
+    ctx.strokeStyle = u.det > 0.75 ? '#ff3b30' : '#ffd24a';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  ctx.fillStyle = 'rgba(180,210,225,.75)';
+  ctx.font = '9px ui-monospace, Consolas, monospace';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.fillText(u.callsign, u.x, u.y + 20);
+}
+
+function drawTiger(){
+  const t = game.tiger;
+  const pulse = 0.5 + 0.5*Math.sin(now()*3);
+
+  if (t.hidden){
+    ctx.setLineDash([4,4]);
+    ctx.strokeStyle = 'rgba(255,138,31,.35)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(t.x,t.y,20,0,Math.PI*2); ctx.stroke();
+    ctx.setLineDash([]);
+  } else {
+    ctx.beginPath();
+    ctx.arc(t.x,t.y, 16 + pulse*3, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(255,138,31,.12)';
+    ctx.fill();
+  }
+
+  ctx.save();
+  ctx.translate(t.x,t.y);
+  ctx.rotate(t.dir);
+  ctx.beginPath();
+  ctx.moveTo(13,0); ctx.lineTo(-8,-9); ctx.lineTo(-3,0); ctx.lineTo(-8,9);
+  ctx.closePath();
+  ctx.fillStyle = '#ff8a1f';
+  ctx.shadowColor = '#ff8a1f'; ctx.shadowBlur = 14;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.restore();
+
+  ctx.fillStyle = 'rgba(255,190,140,.9)';
+  ctx.font = '9px ui-monospace, Consolas, monospace';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.fillText('ALPHA-1', t.x, t.y + 20);
+}
+
+function drawMinimap(){
+  const w = mini.width, h = mini.height;
+  const sx = w / WW, sy = h / WH;
+  mctx.clearRect(0,0,w,h);
+  mctx.fillStyle = '#0a0f11';
+  mctx.fillRect(0,0,w,h);
+
+  // terrain thumb
+  for (let y = 0; y < ROWS; y += 2){
+    for (let x = 0; x < COLS; x += 2){
+      const t = game.grid[y][x];
+      mctx.fillStyle = t === T.WATER ? '#1d4a5e' : t === T.ROAD ? '#3a4247'
+        : t === T.BUILDING ? '#2a3237' : t === T.DENSE ? '#0d2416'
+        : t === T.FOREST ? '#16351f' : '#1b2a20';
+      mctx.fillRect(x*TILE*sx, y*TILE*sy, TILE*sx*2, TILE*sy*2);
+    }
+  }
+
+  // radar sweep
+  const a = now()*1.2;
+  mctx.save();
+  mctx.translate(w/2,h/2);
+  mctx.rotate(a);
+  const g = mctx.createLinearGradient(0,0,w,0);
+  g.addColorStop(0,'rgba(77,163,255,.18)');
+  g.addColorStop(1,'rgba(77,163,255,0)');
+  mctx.fillStyle = g;
+  mctx.beginPath(); mctx.moveTo(0,0); mctx.arc(0,0,w,0,0.4); mctx.closePath(); mctx.fill();
+  mctx.restore();
+
+  for (const e of game.exits){
+    mctx.fillStyle = '#46d68a';
+    mctx.fillRect(e.x*sx-2, e.y*sy-2, 4, 4);
+  }
+  for (const u of game.units){
+    mctx.fillStyle = u.state === 'chase' ? '#ff3b30' : '#4da3ff';
+    mctx.fillRect(u.x*sx-1.5, u.y*sy-1.5, 3, 3);
+  }
+  mctx.fillStyle = '#ff8a1f';
+  mctx.beginPath(); mctx.arc(game.tiger.x*sx, game.tiger.y*sy, 3, 0, Math.PI*2); mctx.fill();
+
+  // camera rect
+  const vw = view.w/cam.zoom*sx, vh = view.h/cam.zoom*sy;
+  mctx.strokeStyle = 'rgba(210,230,240,.4)';
+  mctx.lineWidth = 1;
+  mctx.strokeRect(cam.x*sx - vw/2, cam.y*sy - vh/2, vw, vh);
+}
+
+/* ============================== HUD ============================== */
+function fmtTime(s){
+  s = Math.max(0, s);
+  const m = Math.floor(s/60), r = Math.floor(s%60);
+  return String(m).padStart(2,'0') + ':' + String(r).padStart(2,'0');
+}
+
+function updateHud(force){
+  const t = game.tiger;
+  const clock = document.getElementById('clock');
+  const cv = document.getElementById('clockV');
+  cv.textContent = fmtTime(game.timeLeft);
+  clock.classList.toggle('warn', game.timeLeft < 30);
+
+  const maxDet = game.units.reduce((m,u) => Math.max(m, u.det), 0);
+  const threat = Math.round(clamp(game.alert*0.7 + maxDet*0.3, 0, 1) * 100);
+  document.getElementById('threatV').textContent =
+    (threat > 70 ? 'CRITICAL' : threat > 40 ? 'ELEVATED' : threat > 15 ? 'GUARDED' : 'LOW') + ' · ' + threat + '%';
+  document.getElementById('threatBar').style.width = threat + '%';
+
+  const pill = document.getElementById('opStatus');
+  const chased = game.units.some(u => u.state === 'chase');
+  if (game.over) { pill.textContent = '● MISSION ENDED'; pill.className = 'status-pill win'; }
+  else if (chased) { pill.textContent = '● PURSUIT ACTIVE'; pill.className = 'status-pill alert'; }
+  else { pill.textContent = '● OPERATIONAL'; pill.className = 'status-pill'; }
+
+  document.getElementById('tTerrain').textContent = t.terrain;
+  document.getElementById('tPosture').textContent = t.hidden ? 'CONCEALED' : (t.sprint ? 'RUNNING' : 'EXPOSED');
+  document.getElementById('tSpeed').textContent = (t.speed/10).toFixed(1) + ' m/s';
+  document.getElementById('tDet').textContent = Math.round(maxDet*100) + '%';
+  document.getElementById('detMeter').style.width = (maxDet*100) + '%';
+  document.getElementById('detMeter').style.background = maxDet > 0.75 ? '#ff3b30' : maxDet > 0.4 ? '#ffd24a' : '#46d68a';
+  document.getElementById('tExposure').textContent = maxDet > 0.75 ? 'CRITICAL' : maxDet > 0.4 ? 'MODERATE' : 'LOW';
+
+  // exits
+  const list = document.getElementById('exitList');
+  const sorted = [...game.exits].sort((a,b) => dist(t.x,t.y,a.x,a.y) - dist(t.x,t.y,b.x,b.y));
+  list.innerHTML = sorted.map((e,i) => {
+    const d = Math.round(dist(t.x,t.y,e.x,e.y)/10);
+    return '<div class="exit ' + (i === 0 ? 'near' : '') + '"><b>' + e.label + '</b><span class="d">' + d + ' m</span></div>';
+  }).join('');
+  document.getElementById('routesOpen').textContent = game.exits.length + ' / ' + game.exits.length;
+
+  // units
+  const ul = document.getElementById('unitList');
+  ul.innerHTML = game.units.map(u => {
+    const d = Math.round(dist(u.x,u.y,t.x,t.y)/10);
+    const st = u.state.toUpperCase();
+    return '<div class="unit ' + (u.state === 'chase' ? 'chase' : '') + '">' +
+      '<div class="h"><b>' + u.callsign + '</b><i>' + st + '</i></div>' +
+      '<div class="r"><span>' + d + ' m</span><span>DET ' + Math.round(u.det*100) + '%</span></div>' +
+      '<div class="meter ' + (u.state === 'chase' ? 'red' : 'blue') + '"><i style="width:' + Math.round(u.det*100) + '%"></i></div>' +
+      '</div>';
+  }).join('');
+  document.getElementById('unitCount').textContent = game.units.length + ' ACTIVE';
+}
+
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(game.toastT);
+  game.toastT = setTimeout(() => el.classList.remove('show'), 1600);
+}
+
+/* ============================== modal ============================== */
+function showModal(kind, title, text, action){
+  const m = document.getElementById('modal');
+  document.getElementById('mKicker').textContent = 'OPERATION TIGER: PURSUIT · ' + game.level.code;
+  const h = document.getElementById('mTitle');
+  h.textContent = title;
+  h.className = kind === 'bad' ? 'bad' : 'good';
+  document.getElementById('mText').textContent = text;
+  document.getElementById('mTime').textContent = fmtTime(game.level.time - game.timeLeft);
+  document.getElementById('mDet').textContent = String(game.detections);
+  document.getElementById('mRoute').textContent = game.routeName;
+  const next = document.getElementById('mNext');
+  next.textContent = action;
+  next.dataset.mode = kind === 'bad' ? 'retry' : (game.levelIdx < LEVELS.length - 1 ? 'next' : 'replay');
+  m.classList.add('show');
+}
+function hideModal(){ document.getElementById('modal').classList.remove('show'); }
+
+document.getElementById('mNext').addEventListener('click', () => {
+  const mode = document.getElementById('mNext').dataset.mode;
+  if (mode === 'next') loadLevel(game.levelIdx + 1);
+  else if (mode === 'replay') loadLevel(0);
+  else loadLevel(game.levelIdx);
+});
+document.getElementById('mRetry').addEventListener('click', () => loadLevel(game.levelIdx));
+
+/* ============================== input ============================== */
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k.startsWith('arrow') || k === ' ') e.preventDefault();
+  keys[k] = true;
+  if (k === 'c'){ game.tiger.crouch = !game.tiger.crouch; document.getElementById('btnCrouch').classList.toggle('on', game.tiger.crouch); }
+  if (k === 'p'){ game.paused = !game.paused; toast(game.paused ? 'SIMULATION PAUSED' : 'SIMULATION RESUMED'); }
+  if (k === 'r'){ loadLevel(game.levelIdx); }
+  if (k === 'shift') document.getElementById('btnSprint').classList.add('on');
+});
+addEventListener('keyup', e => {
+  const k = e.key.toLowerCase();
+  keys[k] = false;
+  if (k === 'shift') document.getElementById('btnSprint').classList.remove('on');
+});
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+
+document.getElementById('btnCrouch').addEventListener('click', () => {
+  game.tiger.crouch = !game.tiger.crouch;
+  document.getElementById('btnCrouch').classList.toggle('on', game.tiger.crouch);
+});
+
+// hold-to-sprint for mouse/touch users
+const sprintBtn = document.getElementById('btnSprint');
+sprintBtn.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  keys['shift'] = true;
+  sprintBtn.classList.add('on');
+});
+const sprintOff = () => { keys['shift'] = false; sprintBtn.classList.remove('on'); };
+sprintBtn.addEventListener('pointerup', sprintOff);
+sprintBtn.addEventListener('pointerleave', sprintOff);
+sprintBtn.addEventListener('pointercancel', sprintOff);
+
+// map pointer: click to set waypoint, drag to pan
+let drag = null;
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId);
+  drag = { x: e.clientX, y: e.clientY, moved: 0, camx: cam.x, camy: cam.y };
+});
+canvas.addEventListener('pointermove', e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  drag.moved = Math.max(drag.moved, Math.abs(dx) + Math.abs(dy));
+  if (drag.moved > 6){
+    cam.follow = false;
+    cam.x = drag.camx - dx/cam.zoom;
+    cam.y = drag.camy - dy/cam.zoom;
+  }
+});
+canvas.addEventListener('pointerup', e => {
+  if (drag && drag.moved <= 6){
+    const r = canvas.getBoundingClientRect();
+    const w = screenToWorld(e.clientX - r.left, e.clientY - r.top);
+    game.waypoint = w;
+    cam.follow = true;
+  }
+  drag = null;
+});
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const r = canvas.getBoundingClientRect();
+  const before = screenToWorld(e.clientX - r.left, e.clientY - r.top);
+  cam.zoom = clamp(cam.zoom * (e.deltaY > 0 ? 0.9 : 1.1), 0.55, 2.4);
+  const after = screenToWorld(e.clientX - r.left, e.clientY - r.top);
+  cam.x += before.x - after.x;
+  cam.y += before.y - after.y;
+}, { passive: false });
+
+mini.addEventListener('click', e => {
+  const r = mini.getBoundingClientRect();
+  cam.follow = false;
+  cam.x = (e.clientX - r.left) / r.width * WW;
+  cam.y = (e.clientY - r.top) / r.height * WH;
+});
+
+document.querySelectorAll('[data-act]').forEach(b => {
+  b.addEventListener('click', () => {
+    const a = b.dataset.act;
+    if (a === 'zoomin') cam.zoom = clamp(cam.zoom*1.15, 0.55, 2.4);
+    if (a === 'zoomout') cam.zoom = clamp(cam.zoom/1.15, 0.55, 2.4);
+    if (a === 'layerGrid'){ layers.grid = !layers.grid; b.classList.toggle('on', layers.grid); }
+    if (a === 'layerZones'){ layers.zones = !layers.zones; b.classList.toggle('on', layers.zones); }
+    if (a === 'layerPaths'){ layers.paths = !layers.paths; b.classList.toggle('on', layers.paths); }
+    if (a === 'pause'){ game.paused = !game.paused; b.textContent = game.paused ? 'RESUME' : 'PAUSE'; toast(game.paused ? 'SIMULATION PAUSED' : 'SIMULATION RESUMED'); }
+    if (a === 'restart') loadLevel(game.levelIdx);
+    if (a === 'help') toast('WASD MOVE · SHIFT SPRINT · C CONCEAL · CLICK WAYPOINT');
+  });
+});
+
+/* ============================== resize ============================== */
+function resize(){
+  const wrap = document.getElementById('mapwrap');
+  const r = wrap.getBoundingClientRect();
+  view.dpr = Math.min(2, window.devicePixelRatio || 1);
+  view.w = Math.max(320, r.width);
+  view.h = Math.max(240, r.height);
+  canvas.width = Math.round(view.w * view.dpr);
+  canvas.height = Math.round(view.h * view.dpr);
+}
+addEventListener('resize', resize);
+if (window.ResizeObserver) new ResizeObserver(resize).observe(document.getElementById('mapwrap'));
+
+/* ============================== boot ============================== */
+resize();
+loadLevel(0);
+requestAnimationFrame(frame);
+
+})();
+</script>
+</body>
+</html>
